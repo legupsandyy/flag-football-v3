@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Lock, Clock, X, Plus, Search, ChevronLeft } from "lucide-react";
 import LocalTime from "./LocalTime";
 import TeamLogo from "./TeamLogo";
+import PlayerPhoto from "./PlayerPhoto";
 
 interface Player {
   id: string;
@@ -14,6 +15,7 @@ interface Player {
   teamName: string;
   teamColor?: string;
   dkPoints: number;
+  espnId?: string | null;
 }
 interface Slot {
   id: string;
@@ -216,6 +218,10 @@ export default function RosterBuilder({ roundId }: { roundId: string }) {
                     {s.position === "SUPER FLEX" ? "S-FLEX" : s.position}
                   </span>
 
+                  {s.position !== "KICK" && s.pick?.player && (
+                    <PlayerPhoto espnId={s.pick.player.espnId} name={s.pick.player.name} color={teamInfo?.color} size={40} />
+                  )}
+
                   <div className="min-w-0 flex-1">
                     {s.position === "KICK" ? (
                       s.pick?.kickTeamId ? (
@@ -324,7 +330,8 @@ export default function RosterBuilder({ roundId }: { roundId: string }) {
                     style={{ borderLeft: `6px solid ${p.teamColor ?? "transparent"}`, opacity: p.blocked ? 0.4 : 1 }}
                     className="row-line flex min-h-[52px] w-full items-center justify-between px-4 py-2 text-left last:border-b-0 hover:bg-black/[0.03] active:bg-turf/5"
                   >
-                    <div className="min-w-0">
+                    <PlayerPhoto espnId={p.espnId} name={p.name} color={p.teamColor} size={36} />
+                    <div className="ml-3 min-w-0 flex-1 text-left">
                       <div className="truncate text-[15px] font-medium">{p.name}</div>
                       <div className="mt-0.5 flex items-center gap-1.5 text-xs text-black/50">
                         <span>{p.pos}</span>

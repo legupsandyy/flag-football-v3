@@ -4,9 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState, ReactNode } from "react";
 import { NFL_TEAMS } from "@/lib/nflTeams";
 import { mixForRound, kickerPoints, round2 } from "@/lib/scoring";
+import PlayerPhoto from "@/components/PlayerPhoto";
 
 export type RoundAdmin = { id: string; label: string; lockTime: string; multiplier: number; teamIds: string[] };
-export type PlayerAdmin = { id: string; name: string; pos: string; teamId: string; dkPoints: number };
+export type PlayerAdmin = { id: string; name: string; pos: string; teamId: string; dkPoints: number; espnId: string | null };
 export type KickerAdmin = {
   teamId: string;
   roundId: string;
@@ -308,6 +309,99 @@ function ScoresStep({ players }: { players: PlayerAdmin[] }) {
   );
 }
 
+// ---- Player photos -----------------------------------------------------------
+function PhotoRow({ p }: { p: PlayerAdmin }) {
+  const router = useRouter();
+  const [link, setLink] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+
+  async function save(value: string) {
+    setErr(null);
+    const r = await post({ action: "setPlayerPhoto", id: p.id, link: value });
+    if (!r.ok) return setErr(r.data.error ?? "Couldn't save.");
+    setLink("");
+    router.refresh();
+  }
+
+  return (
+    <div className="flex items-center gap-2 row-line last:border-b-0 px-3 py-1.5">
+      <PlayerPhoto espnId={p.espnId} name={p.name} size={32} />
+      <span className="w-8 font-mono text-[11px] text-black/40">{p.pos}</span>
+      <span className="min-w-0 flex-1 truncate text-sm">{p.name}</span>
+      {p.espnId ? (
+        <button onClick={() => save("")} className="font-mono text-xs text-black/40 hover:text-amber">
+          clear
+        </button>
+      ) : (
+        <input
+          className="w-40 border border-grid bg-panel px-2 py-1 text-xs font-mono outline-none focus:border-turf"
+          placeholder="paste ESPN link"
+          value={link}
+          onChange={(e) => setLink(e.target.value)}
+          onBlur={() => link.trim() && save(link)}
+          onKeyDown={(e) => e.key === "Enter" && link.trim() && save(link)}
+        />
+      )}
+      {err && <span className="font-mono text-[10px] text-amber">{err}</span>}
+    </div>
+  );
+}
+
+function PhotosStep({ players }: { players: PlayerAdmin[] }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
+  const missing = players.filter((p) => !p.espnId).length;
+
+  async function find(redo: boolean) {
+    setBusy(true);
+    setMsg(null);
+    const r = await post({ action: "findPhotos", redo });
+    setBusy(false);
+    if (!r.ok) return setMsg({ text: r.data.error ?? "Couldn't search.", ok: false });
+    const missed: string[] = r.data.missed ?? [];
+    setMsg({
+      text: `Found ${r.data.found} photo${r.data.found === 1 ? "" : "s"}.` + (missed.length ? ` No match for: ${missed.join(", ")}.` : ""),
+      ok: missed.length === 0,
+    });
+    router.refresh();
+  }
+
+  if (players.length === 0) return <div className="text-sm text-black/40">Add players in step 3 first.</div>;
+
+  const teamIds = Array.from(new Set(players.map((p) => p.teamId))).sort((a, b) => teamName(a).localeCompare(teamName(b)));
+
+  return (
+    <>
+      <p className="text-xs text-black/50">
+        Tap the button and the site looks up each player&apos;s photo on ESPN by name. Anyone it misses shows a box where you can paste that
+        player&apos;s ESPN page address. Players without a photo just show their initials.
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <button onClick={() => find(false)} disabled={busy || missing === 0} className={btn}>
+          {busy ? "searching…" : `find photos (${missing} missing)`}
+        </button>
+        <button onClick={() => find(true)} disabled={busy} className={ghost}>
+          redo all
+        </button>
+        <Msg m={msg} />
+      </div>
+      {teamIds.map((tid) => (
+        <div key={tid}>
+          <div className="font-mono text-[11px] uppercase tracking-wide text-black/50 mb-1">{teamName(tid)}</div>
+          <div className="border border-grid">
+            {players
+              .filter((p) => p.teamId === tid)
+              .map((p) => (
+                <PhotoRow key={p.id + (p.espnId ?? "")} p={p} />
+              ))}
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
 // ---- 5. Kickers --------------------------------------------------------------
 function KickerRow({ roundId, teamId, init }: { roundId: string; teamId: string; init?: KickerAdmin }) {
   const [made, setMade] = useState(init?.fgMade ?? "");
@@ -432,10 +526,13 @@ export default function SurvivorAdmin({
       <Step n={3} title="Players" hint="Paste in the players for every playoff team.">
         <AddPlayers hasPlayers={players.length > 0} />
       </Step>
-      <Step n={4} title="Player scores" hint="Type in DraftKings fantasy points after games finish.">
+      <Step n={4} title="Player photos" hint="Optional. Finds each player's photo automatically.">
+        <PhotosStep players={players} />
+      </Step>
+      <Step n={5} title="Player scores" hint="Type in DraftKings fantasy points after games finish.">
         <ScoresStep key={players.map((p) => p.id + p.dkPoints).join("|")} players={players} />
       </Step>
-      <Step n={5} title="Kicker stats" hint="Field goals and extra points for each team's kicker, per round.">
+      <Step n={6} title="Kicker stats" hint="Field goals and extra points for each team's kicker, per round.">
         <KickersStep rounds={rounds} kickers={kickers} />
       </Step>
     </div>

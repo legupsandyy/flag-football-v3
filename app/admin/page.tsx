@@ -116,7 +116,7 @@ export default async function AdminPage() {
             multiplier: r.multiplier,
             teamIds: JSON.parse(r.teamIds) as string[],
           })),
-          players: players.map((p) => ({ id: p.id, name: p.name, pos: p.pos, teamId: p.teamId, dkPoints: p.dkPoints })),
+          players: players.map((p) => ({ id: p.id, name: p.name, pos: p.pos, teamId: p.teamId, dkPoints: p.dkPoints, espnId: p.espnId })),
           kickers: kickers.map((k) => ({
             teamId: k.teamId,
             roundId: k.roundId,

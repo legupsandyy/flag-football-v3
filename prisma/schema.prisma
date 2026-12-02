@@ -39,6 +39,7 @@ model Player {
   teamId        String
   team          Team           @relation(fields: [teamId], references: [id])
   dkPoints      Float          @default(0) // set by the stats-feed sync job each round
+  espnId        String? // ESPN player number, used for the headshot photo
   survivorPicks SurvivorPick[]
 }
 

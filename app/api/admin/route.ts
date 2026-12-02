@@ -5,6 +5,8 @@ import { getSetting, setSetting } from "@/lib/settings";
 import { NFL_TEAMS } from "@/lib/nflTeams";
 import { syncRoundSlots } from "@/lib/survivorAdmin";
 import { parseYards, slugify } from "@/lib/scoring";
+import { findEspnIds } from "@/lib/espnLookup";
+import { espnIdFromInput } from "@/lib/headshot";
 
 export const dynamic = "force-dynamic";
 
@@ -276,6 +278,28 @@ async function handle(body: any) {
         ops.push(prisma.player.update({ where: { id: row.id }, data: { dkPoints: v === null ? 0 : v } }));
       }
       if (ops.length) await prisma.$transaction(ops);
+      return NextResponse.json({ ok: true });
+    }
+
+    case "findPhotos": {
+      const players = await prisma.player.findMany({ where: body.redo ? undefined : { espnId: null } });
+      if (players.length === 0) return NextResponse.json({ ok: true, found: 0, missed: [] });
+      const { found, missed } = await findEspnIds(players.map((p) => ({ id: p.id, name: p.name, teamId: p.teamId })));
+      const ops = Object.entries(found).map(([id, espnId]) => prisma.player.update({ where: { id }, data: { espnId } }));
+      if (ops.length) await prisma.$transaction(ops);
+      return NextResponse.json({ ok: true, found: ops.length, missed });
+    }
+
+    case "setPlayerPhoto": {
+      if (!body.id) return bad("Missing player");
+      const raw = typeof body.link === "string" ? body.link.trim() : "";
+      if (!raw) {
+        await prisma.player.update({ where: { id: body.id }, data: { espnId: null } });
+        return NextResponse.json({ ok: true });
+      }
+      const espnId = espnIdFromInput(raw);
+      if (!espnId) return bad("Couldn't find a player number in that. Paste the ESPN player page address.");
+      await prisma.player.update({ where: { id: body.id }, data: { espnId } });
       return NextResponse.json({ ok: true });
     }
 

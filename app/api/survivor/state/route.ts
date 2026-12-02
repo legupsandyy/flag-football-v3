@@ -76,7 +76,7 @@ export async function GET(req: NextRequest) {
     teams: Object.fromEntries(teamRows.map((t) => [t.id, { name: t.name, color: t.color }])),
     players: players
       .filter((p) => !usedPlayerIds.has(p.id))
-      .map((p) => ({ id: p.id, name: p.name, pos: p.pos, teamId: p.teamId, teamName: p.team.name, teamColor: p.team.color, dkPoints: p.dkPoints })),
+      .map((p) => ({ id: p.id, name: p.name, pos: p.pos, teamId: p.teamId, teamName: p.team.name, teamColor: p.team.color, dkPoints: p.dkPoints, espnId: p.espnId })),
     kickerScores,
   });
 }

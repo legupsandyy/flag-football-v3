@@ -8,6 +8,7 @@ import { loadSurvivorScores } from "@/lib/survivorScores";
 import { loadRoundWinners } from "@/lib/roundWinners";
 import { money } from "@/lib/payouts";
 import TeamLogo from "@/components/TeamLogo";
+import PlayerPhoto from "@/components/PlayerPhoto";
 import RankBadge from "@/components/RankBadge";
 
 export const dynamic = "force-dynamic";
@@ -99,6 +100,7 @@ export default async function LineupsPage({ params }: { params: { roundId: strin
               teamId: p.kickTeamId,
               teamName: t?.name ?? p.kickTeamId.toUpperCase(),
               color: t?.color ?? "#999999",
+              espnId: null as string | null,
               pts: kickerScore.get(p.kickTeamId) ?? 0,
             };
           }
@@ -109,6 +111,7 @@ export default async function LineupsPage({ params }: { params: { roundId: strin
             teamId: p.player?.teamId ?? "",
             teamName: p.player?.team.name ?? "",
             color: p.player?.team.color ?? "#999999",
+            espnId: (p.player?.espnId ?? null) as string | null,
             pts: p.player?.dkPoints ?? 0,
           };
         });
@@ -233,6 +236,7 @@ export default async function LineupsPage({ params }: { params: { roundId: strin
                     style={{ borderLeft: `6px solid ${p.color}` }}
                   >
                     <span className="w-12 shrink-0 font-mono text-[10px] uppercase text-black/50">{p.pos}</span>
+                    {p.pos !== "K" && <PlayerPhoto espnId={p.espnId} name={p.label} color={p.color} size={34} />}
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-medium">{p.label}</div>
                       <div className="mt-0.5">
