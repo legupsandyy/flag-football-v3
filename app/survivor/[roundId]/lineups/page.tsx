@@ -66,6 +66,8 @@ export default async function LineupsPage({ params }: { params: { roundId: strin
   });
   const teams = await prisma.team.findMany();
   const teamById = new Map(teams.map((t) => [t.id, t]));
+  const pScores = await prisma.playerScore.findMany({ where: { roundId: round.id } });
+  const ptsOf = new Map(pScores.map((s) => [s.playerId, s.points] as [string, number]));
   const kStats = await prisma.kickerStat.findMany({ where: { roundId: round.id } });
   const kickerScore = new Map<string, number>(
     kStats.map((s) => [
@@ -112,7 +114,7 @@ export default async function LineupsPage({ params }: { params: { roundId: strin
             teamName: p.player?.team.name ?? "",
             color: p.player?.team.color ?? "#999999",
             espnId: (p.player?.espnId ?? null) as string | null,
-            pts: p.player?.dkPoints ?? 0,
+            pts: p.player ? ptsOf.get(p.player.id) ?? 0 : 0,
           };
         });
       const raw = mine.reduce((s, x) => s + x.pts, 0);
@@ -147,7 +149,7 @@ export default async function LineupsPage({ params }: { params: { roundId: strin
     const byPlayer = new Map<string, { name: string; team: string; pts: number; count: number }>();
     for (const p of picks) {
       if (!p.player) continue;
-      const cur = byPlayer.get(p.player.id) ?? { name: p.player.name, team: p.player.team.name, pts: p.player.dkPoints, count: 0 };
+      const cur = byPlayer.get(p.player.id) ?? { name: p.player.name, team: p.player.team.name, pts: ptsOf.get(p.player.id) ?? 0, count: 0 };
       cur.count++;
       byPlayer.set(p.player.id, cur);
     }

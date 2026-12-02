@@ -29,6 +29,9 @@ export async function GET(req: NextRequest) {
   });
   const usedPlayerIds = new Set(usedElsewhere.map((p) => p.playerId));
 
+  const roundScores = await prisma.playerScore.findMany({ where: { roundId } });
+  const ptsOf = new Map(roundScores.map((s) => [s.playerId, s.points] as [string, number]));
+
   const kickerStats = await prisma.kickerStat.findMany({ where: { roundId } });
   const kickerScores = Object.fromEntries(
     teamIds.map((tid) => {
@@ -70,13 +73,16 @@ export async function GET(req: NextRequest) {
       position: s.position,
       index: s.index,
       pick: s.picks[0]
-        ? { player: s.picks[0].player, kickTeamId: s.picks[0].kickTeamId }
+        ? {
+            player: s.picks[0].player ? { ...s.picks[0].player, dkPoints: ptsOf.get(s.picks[0].player.id) ?? 0 } : null,
+            kickTeamId: s.picks[0].kickTeamId,
+          }
         : null,
     })),
     teams: Object.fromEntries(teamRows.map((t) => [t.id, { name: t.name, color: t.color }])),
     players: players
       .filter((p) => !usedPlayerIds.has(p.id))
-      .map((p) => ({ id: p.id, name: p.name, pos: p.pos, teamId: p.teamId, teamName: p.team.name, teamColor: p.team.color, dkPoints: p.dkPoints, espnId: p.espnId })),
+      .map((p) => ({ id: p.id, name: p.name, pos: p.pos, teamId: p.teamId, teamName: p.team.name, teamColor: p.team.color, dkPoints: ptsOf.get(p.id) ?? 0, espnId: p.espnId })),
     kickerScores,
   });
 }

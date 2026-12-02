@@ -41,6 +41,18 @@ model Player {
   dkPoints      Float          @default(0) // set by the stats-feed sync job each round
   espnId        String? // ESPN player number, used for the headshot photo
   survivorPicks SurvivorPick[]
+  scores        PlayerScore[]
+}
+
+// A player's DraftKings points for one round (the same player can play in several rounds).
+model PlayerScore {
+  id       String @id @default(cuid())
+  playerId String
+  player   Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  roundId  String
+  points   Float
+
+  @@unique([playerId, roundId])
 }
 
 // One row per playoff round (Wild Card, Divisional, Conference, Super Bowl).

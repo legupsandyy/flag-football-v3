@@ -7,7 +7,7 @@ import { mixForRound, kickerPoints, round2 } from "@/lib/scoring";
 import PlayerPhoto from "@/components/PlayerPhoto";
 
 export type RoundAdmin = { id: string; label: string; lockTime: string; multiplier: number; teamIds: string[] };
-export type PlayerAdmin = { id: string; name: string; pos: string; teamId: string; dkPoints: number; espnId: string | null };
+export type PlayerAdmin = { id: string; name: string; pos: string; teamId: string; scores: Record<string, number>; espnId: string | null };
 export type KickerAdmin = {
   teamId: string;
   roundId: string;
@@ -261,10 +261,31 @@ function PlayerRow({ p, value, onChange }: { p: PlayerAdmin; value: string; onCh
   );
 }
 
-function ScoresStep({ players }: { players: PlayerAdmin[] }) {
+function ScoresStep({ players, rounds }: { players: PlayerAdmin[]; rounds: RoundAdmin[] }) {
+  const [roundId, setRoundId] = useState(rounds[0]?.id ?? "");
+  if (players.length === 0) return <div className="text-sm text-black/40">Add players in step 3 first.</div>;
+  if (rounds.length === 0) return <div className="text-sm text-black/40">Set up the rounds in step 2 first.</div>;
+  return (
+    <>
+      <div>
+        <label className={lab}>round</label>
+        <select className={input} value={roundId} onChange={(e) => setRoundId(e.target.value)}>
+          {rounds.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <ScoresForm key={roundId + JSON.stringify(players.map((p) => p.scores[roundId] ?? 0))} players={players} roundId={roundId} />
+    </>
+  );
+}
+
+function ScoresForm({ players, roundId }: { players: PlayerAdmin[]; roundId: string }) {
   const router = useRouter();
   const [vals, setVals] = useState<Record<string, string>>(() =>
-    Object.fromEntries(players.map((p) => [p.id, String(p.dkPoints)]))
+    Object.fromEntries(players.map((p) => [p.id, String(p.scores[roundId] ?? 0)]))
   );
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
 
@@ -272,20 +293,19 @@ function ScoresStep({ players }: { players: PlayerAdmin[] }) {
 
   async function save() {
     setMsg(null);
-    const changed = players.filter((p) => (Number(vals[p.id]) || 0) !== p.dkPoints);
+    const changed = players.filter((p) => (Number(vals[p.id]) || 0) !== (p.scores[roundId] ?? 0));
     if (changed.length === 0) return setMsg({ text: "Nothing changed.", ok: true });
-    const r = await post({ action: "savePlayerPoints", points: changed.map((p) => ({ id: p.id, dk: vals[p.id] })) });
+    const r = await post({ action: "savePlayerPoints", roundId, points: changed.map((p) => ({ id: p.id, dk: vals[p.id] })) });
     if (!r.ok) return setMsg({ text: r.data.error ?? "Couldn't save.", ok: false });
     setMsg({ text: `Saved ${changed.length}.`, ok: true });
     router.refresh();
   }
 
-  if (players.length === 0) return <div className="text-sm text-black/40">Add players in step 3 first.</div>;
-
   return (
     <>
       <p className="text-xs text-black/50">
-        Type each player&apos;s DraftKings fantasy points after their game. Everyone who picked that player gets the same number. Leave 0 until the game is played.
+        Choose the round, then type each player&apos;s DraftKings fantasy points for that round after their game. Everyone who picked that player
+        in that round gets the same number. Leave 0 until the game is played.
       </p>
       {teamIds.map((tid) => (
         <div key={tid}>
@@ -569,7 +589,7 @@ export default function SurvivorAdmin({
         <PhotosStep players={players} />
       </Step>
       <Step n={5} title="Player scores" hint="Type in DraftKings fantasy points after games finish.">
-        <ScoresStep key={players.map((p) => p.id + p.dkPoints).join("|")} players={players} />
+        <ScoresStep players={players} rounds={rounds} />
       </Step>
       <Step n={6} title="Kicker stats" hint="Field goals and extra points for each team's kicker, per round.">
         <KickersStep rounds={rounds} kickers={kickers} />

@@ -3,12 +3,14 @@ import { kickerPoints, round2 } from "./scoring";
 
 // Each user's Survivor total and best single-round score (used for tiebreaks).
 export async function loadSurvivorScores() {
-  const [users, rounds, picks, kickerStats] = await Promise.all([
+  const [users, rounds, picks, kickerStats, playerScores] = await Promise.all([
     prisma.user.findMany({ select: { id: true, name: true } }),
     prisma.round.findMany({ orderBy: { order: "asc" } }),
     prisma.survivorPick.findMany({ include: { player: true, slot: true } }),
     prisma.kickerStat.findMany(),
+    prisma.playerScore.findMany(),
   ]);
+  const playerPts = new Map(playerScores.map((s) => [`${s.playerId}:${s.roundId}`, s.points] as [string, number]));
 
   const kicker = new Map<string, number>();
   for (const s of kickerStats) {
@@ -32,7 +34,7 @@ export async function loadSurvivorScores() {
       for (const p of picks) {
         if (p.userId !== u.id || p.slot.roundId !== r.id) continue;
         if (p.kickTeamId) raw += kicker.get(`${p.kickTeamId}:${r.id}`) ?? 0;
-        else if (p.player) raw += p.player.dkPoints;
+        else if (p.player) raw += playerPts.get(`${p.player.id}:${r.id}`) ?? 0;
       }
       perRound[r.id] = round2(raw * r.multiplier);
     }

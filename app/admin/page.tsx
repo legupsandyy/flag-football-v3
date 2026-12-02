@@ -21,7 +21,7 @@ async function load() {
   const dkSlates = await prisma.dkSlate.findMany({ orderBy: { createdAt: "asc" }, include: { scores: true } });
   const teams = await prisma.team.findMany({ select: { id: true } });
   const rounds = await prisma.round.findMany({ orderBy: { order: "asc" } });
-  const players = await prisma.player.findMany({ orderBy: { name: "asc" } });
+  const players = await prisma.player.findMany({ orderBy: { name: "asc" }, include: { scores: true } });
   const kickers = await prisma.kickerStat.findMany();
   const rules = {
     pickem: await getRules("pickem"),
@@ -117,7 +117,7 @@ export default async function AdminPage() {
             multiplier: r.multiplier,
             teamIds: JSON.parse(r.teamIds) as string[],
           })),
-          players: players.map((p) => ({ id: p.id, name: p.name, pos: p.pos, teamId: p.teamId, dkPoints: p.dkPoints, espnId: p.espnId })),
+          players: players.map((p) => ({ id: p.id, name: p.name, pos: p.pos, teamId: p.teamId, scores: Object.fromEntries(p.scores.map((s) => [s.roundId, s.points])), espnId: p.espnId })),
           kickers: kickers.map((k) => ({
             teamId: k.teamId,
             roundId: k.roundId,

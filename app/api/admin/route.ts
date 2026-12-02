@@ -278,51 +278,14 @@ async function handle(body: any) {
 
     case "savePlayerPoints": {
       if (!Array.isArray(body.points)) return bad("Bad request");
-      const ops = [];
-      for (const row of body.points as { id: string; dk: unknown }[]) {
-        const v = num(row.dk);
-        ops.push(prisma.player.update({ where: { id: row.id }, data: { dkPoints: v === null ? 0 : v } }));
-      }
-      if (ops.length) await prisma.$transaction(ops);
+      const roundId = String(body.roundId ?? "");
+      if (!(await prisma.round.findUnique({ where: { id: roundId } }))) return bad("Pick a round first.");
+      const rows = (body.points as { id: string; dk: unknown }[]).map((r) => ({ id: r.id, v: num(r.dk) ?? 0 }));
+      await prisma.$transaction([
+        prisma.playerScore.deleteMany({ where: { roundId, playerId: { in: rows.map((r) => r.id) } } }),
+        prisma.playerScore.createMany({ data: rows.map((r) => ({ playerId: r.id, roundId, points: r.v })) }),
+      ]);
       return NextResponse.json({ ok: true });
-    }
-
-    case "findPhotos": {
-      const players = await prisma.player.findMany({ where: body.redo ? undefined : { espnId: null } });
-      if (players.length === 0) return NextResponse.json({ ok: true, found: 0, missed: [] });
-      const { found, missed } = await findEspnIds(players.map((p) => ({ id: p.id, name: p.name, teamId: p.teamId })));
-      const ops = Object.entries(found).map(([id, espnId]) => prisma.player.update({ where: { id }, data: { espnId } }));
-      if (ops.length) await prisma.$transaction(ops);
-      return NextResponse.json({ ok: true, found: ops.length, missed });
-    }
-
-    case "setPlayerPhoto": {
-      if (!body.id) return bad("Missing player");
-      const raw = typeof body.link === "string" ? body.link.trim() : "";
-      if (!raw) {
-        await prisma.player.update({ where: { id: body.id }, data: { espnId: null } });
-        return NextResponse.json({ ok: true });
-      }
-      const espnId = espnIdFromInput(raw);
-      if (!espnId) return bad("Couldn't find a player number in that. Paste the ESPN player page address.");
-      await prisma.player.update({ where: { id: body.id }, data: { espnId } });
-      return NextResponse.json({ ok: true });
-    }
-
-    case "renamePlayer": {
-      const name = typeof body.name === "string" ? body.name.trim() : "";
-      if (!body.id || !name) return bad("Type a name.");
-      const p = await prisma.player.update({ where: { id: body.id }, data: { name } });
-      // Try to find the photo again under the corrected spelling.
-      let photo = !!p.espnId;
-      if (!p.espnId) {
-        const { found } = await findEspnIds([{ id: p.id, name: p.name, teamId: p.teamId }]);
-        if (found[p.id]) {
-          await prisma.player.update({ where: { id: p.id }, data: { espnId: found[p.id] } });
-          photo = true;
-        }
-      }
-      return NextResponse.json({ ok: true, photo });
     }
 
     case "deletePlayer": {
