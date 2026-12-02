@@ -303,6 +303,22 @@ async function handle(body: any) {
       return NextResponse.json({ ok: true });
     }
 
+    case "renamePlayer": {
+      const name = typeof body.name === "string" ? body.name.trim() : "";
+      if (!body.id || !name) return bad("Type a name.");
+      const p = await prisma.player.update({ where: { id: body.id }, data: { name } });
+      // Try to find the photo again under the corrected spelling.
+      let photo = !!p.espnId;
+      if (!p.espnId) {
+        const { found } = await findEspnIds([{ id: p.id, name: p.name, teamId: p.teamId }]);
+        if (found[p.id]) {
+          await prisma.player.update({ where: { id: p.id }, data: { espnId: found[p.id] } });
+          photo = true;
+        }
+      }
+      return NextResponse.json({ ok: true, photo });
+    }
+
     case "deletePlayer": {
       if (!body.id) return bad("Missing player");
       await prisma.$transaction([

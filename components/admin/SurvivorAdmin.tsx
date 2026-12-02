@@ -314,6 +314,16 @@ function PhotoRow({ p }: { p: PlayerAdmin }) {
   const router = useRouter();
   const [link, setLink] = useState("");
   const [err, setErr] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(p.name);
+
+  async function rename() {
+    setErr(null);
+    const r = await post({ action: "renamePlayer", id: p.id, name });
+    if (!r.ok) return setErr(r.data.error ?? "Couldn't save.");
+    setEditing(false);
+    router.refresh();
+  }
 
   async function save(value: string) {
     setErr(null);
@@ -327,8 +337,37 @@ function PhotoRow({ p }: { p: PlayerAdmin }) {
     <div className="flex items-center gap-2 row-line last:border-b-0 px-3 py-1.5">
       <PlayerPhoto espnId={p.espnId} name={p.name} size={32} />
       <span className="w-8 font-mono text-[11px] text-black/40">{p.pos}</span>
-      <span className="min-w-0 flex-1 truncate text-sm">{p.name}</span>
-      {p.espnId ? (
+      {editing ? (
+        <>
+          <input
+            className="min-w-0 flex-1 border border-grid bg-panel px-2 py-1 text-sm outline-none focus:border-turf"
+            value={name}
+            autoFocus
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && rename()}
+          />
+          <button onClick={rename} className="font-mono text-xs text-turf">
+            save
+          </button>
+          <button
+            onClick={() => {
+              setEditing(false);
+              setName(p.name);
+            }}
+            className="font-mono text-xs text-black/40"
+          >
+            cancel
+          </button>
+        </>
+      ) : (
+        <>
+          <span className="min-w-0 flex-1 truncate text-sm">{p.name}</span>
+          <button onClick={() => setEditing(true)} className="font-mono text-xs text-black/40 hover:text-turf">
+            edit name
+          </button>
+        </>
+      )}
+      {!editing && (p.espnId ? (
         <button onClick={() => save("")} className="font-mono text-xs text-black/40 hover:text-amber">
           clear
         </button>
@@ -341,7 +380,7 @@ function PhotoRow({ p }: { p: PlayerAdmin }) {
           onBlur={() => link.trim() && save(link)}
           onKeyDown={(e) => e.key === "Enter" && link.trim() && save(link)}
         />
-      )}
+      ))}
       {err && <span className="font-mono text-[10px] text-amber">{err}</span>}
     </div>
   );
