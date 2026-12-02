@@ -103,6 +103,7 @@ export default async function AdminPage() {
         dkSlates={dkSlates.map((d) => ({
           id: d.id,
           label: d.label,
+          link: d.link ?? "",
           scores: Object.fromEntries(d.scores.map((x) => [x.userId, x.points])),
         }))}
         playoffTeams={playoffTeams}

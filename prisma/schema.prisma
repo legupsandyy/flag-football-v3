@@ -193,6 +193,7 @@ model Setting {
 model DkSlate {
   id        String    @id @default(cuid())
   label     String // e.g. "Wild Card Saturday"
+  link      String? // link to the DraftKings lobby for this slate
   createdAt DateTime  @default(now())
   scores    DkScore[]
 }

@@ -128,8 +128,14 @@ async function handle(body: any) {
     case "saveDkSlate": {
       const label = typeof body.label === "string" ? body.label.trim() : "";
       if (!label) return bad("Enter a name for the slate.");
-      if (body.id) await prisma.dkSlate.update({ where: { id: body.id }, data: { label } });
-      else await prisma.dkSlate.create({ data: { label } });
+      let link: string | null = null;
+      if (typeof body.link === "string" && body.link.trim()) {
+        const raw: string = body.link.trim();
+        if (!/^https?:\/\/\S+$/i.test(raw)) return bad("The link should start with https://");
+        link = raw;
+      }
+      if (body.id) await prisma.dkSlate.update({ where: { id: body.id }, data: { label, link } });
+      else await prisma.dkSlate.create({ data: { label, link } });
       return NextResponse.json({ ok: true });
     }
 

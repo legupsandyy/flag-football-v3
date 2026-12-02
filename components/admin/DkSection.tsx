@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export type DkSlateAdmin = { id: string; label: string; scores: Record<string, number> };
+export type DkSlateAdmin = { id: string; label: string; link: string; scores: Record<string, number> };
 type Member = { id: string; name: string };
 
 const input = "w-full border border-grid bg-panel px-2 py-1.5 text-sm font-mono outline-none focus:border-turf";
@@ -23,6 +23,7 @@ async function call(body: Record<string, unknown>) {
 function SlateCard({ slate, members }: { slate: DkSlateAdmin; members: Member[] }) {
   const router = useRouter();
   const [label, setLabel] = useState(slate.label);
+  const [link, setLink] = useState(slate.link);
   const [vals, setVals] = useState<Record<string, string>>(() => {
     const m: Record<string, string> = {};
     for (const mem of members) m[mem.id] = slate.scores[mem.id] !== undefined ? String(slate.scores[mem.id]) : "";
@@ -33,7 +34,7 @@ function SlateCard({ slate, members }: { slate: DkSlateAdmin; members: Member[] 
 
   async function save() {
     setMsg(null);
-    const a = await call({ action: "saveDkSlate", id: slate.id, label });
+    const a = await call({ action: "saveDkSlate", id: slate.id, label, link });
     if (!a.ok) return setMsg({ text: a.error ?? "Couldn't save.", ok: false });
     const b = await call({
       action: "saveDkScores",
@@ -57,6 +58,12 @@ function SlateCard({ slate, members }: { slate: DkSlateAdmin; members: Member[] 
       <div>
         <label className="block font-mono text-[10px] uppercase tracking-wide text-black/50 mb-0.5">slate name</label>
         <input className={input} value={label} onChange={(e) => setLabel(e.target.value)} />
+      </div>
+      <div>
+        <label className="block font-mono text-[10px] uppercase tracking-wide text-black/50 mb-0.5">
+          DraftKings lobby link (optional)
+        </label>
+        <input className={input} value={link} placeholder="https://..." onChange={(e) => setLink(e.target.value)} />
       </div>
       <div className="border border-grid">
         {members.length === 0 && <div className="px-3 py-2 text-sm text-black/40">No members yet.</div>}
@@ -107,7 +114,7 @@ export default function DkSection({ slates, members }: { slates: DkSlateAdmin[];
     <div className="space-y-3">
       {slates.map((s) => (
         // Re-mount when saved scores change so the boxes always match the database.
-        <SlateCard key={s.id + JSON.stringify(s.scores) + s.label} slate={s} members={members} />
+        <SlateCard key={s.id + JSON.stringify(s.scores) + s.label + s.link} slate={s} members={members} />
       ))}
       <form onSubmit={add} className="border border-grid bg-panel p-3 flex items-end gap-2">
         <div className="flex-1">

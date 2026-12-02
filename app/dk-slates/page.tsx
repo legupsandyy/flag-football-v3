@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { ExternalLink } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import RankBadge from "@/components/RankBadge";
@@ -43,6 +44,33 @@ export default async function DkSlatesPage() {
       </p>
 
       <RulesBlock kind="dk" />
+
+      {slates.some((s) => s.link) && (
+        <div className="mb-6">
+          <div className="mb-2 font-mono text-[10px] uppercase tracking-wide text-black/40">contest lobbies</div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {slates
+              .filter((s) => s.link)
+              .map((s) => (
+                <a
+                  key={s.id}
+                  href={s.link ?? "#"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center justify-between gap-3 border border-grid bg-panel px-4 py-3 transition-shadow hover:shadow-md"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-[15px] font-medium">{s.label}</span>
+                    <span className="block font-mono text-xs text-black/40">open in DraftKings</span>
+                  </span>
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-turf/10 text-turf transition-colors group-hover:bg-turf group-hover:text-white">
+                    <ExternalLink size={16} />
+                  </span>
+                </a>
+              ))}
+          </div>
+        </div>
+      )}
 
       {slates.length === 0 ? (
         <div className="border border-grid bg-panel px-4 py-8 text-center text-sm text-black/50">
